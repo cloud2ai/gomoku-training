@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>五子棋 · 对弈时刻</title>
+<style>
+  :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; color: #29372e; background: #f5f3ec; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% 0%, #fffdf7 0%, #f5f3ec 65%); }
+  .shell { max-width: 1120px; margin: 0 auto; padding: 34px 36px 28px; }
+  header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #dedfd4; padding-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; letter-spacing: .12em; }
+  .brand-icon { width: 25px; height: 25px; border-radius: 50%; background: #344c3b; box-shadow: inset -4px -4px 8px #223429; }
+  .header-note, .eyebrow, .section-label { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: #859184; }
+  main { display: grid; grid-template-columns: minmax(0, 640px) minmax(210px, 1fr); gap: 60px; align-items: center; padding: 45px 0 35px; }
+  .intro { margin-bottom: 22px; display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+  h1 { font-family: Georgia, "Songti SC", "SimSun", serif; font-size: 38px; letter-spacing: .08em; margin: 8px 0 0; font-weight: 500; }
+  .intro-note { color: #889185; font-size: 12px; margin: 0 0 5px; white-space: nowrap; }
+  .board-frame { padding: 12px; background: #a87b48; border-radius: 5px; box-shadow: 0 16px 32px #5e503726, 0 2px 4px #5e50372b; }
+  #board { display: block; width: 100%; height: auto; background: #e6c89a; border: 1px solid #9c744d; touch-action: manipulation; }
+  .grid-line { stroke: #806747; stroke-width: 1; opacity: .75; pointer-events: none; }
+  .star { fill: #806747; pointer-events: none; }
+  .point { cursor: pointer; fill: transparent; outline: none; }
+  .point:focus-visible { fill: #41664b55; stroke: #35563d; stroke-width: 2; }
+  .stone { pointer-events: none; }
+  .side { padding-top: 42px; }
+  .side h2 { font-size: 25px; margin: 9px 0 10px; font-weight: 600; letter-spacing: .04em; }
+  .description { color: #8b9489; font-size: 13px; line-height: 1.8; margin: 0 0 27px; }
+  .status-card { background: #fffefa; border: 1px solid #e6e8df; border-radius: 8px; padding: 22px; box-shadow: 0 6px 22px #596b4c0a; }
+  .status-line { display: flex; align-items: center; gap: 13px; margin-top: 19px; min-height: 34px; }
+  .status-stone { width: 30px; height: 30px; flex: 0 0 auto; border-radius: 50%; background: radial-gradient(circle at 32% 25%, #59615b, #18211b 75%); box-shadow: 0 2px 3px #0003; }
+  .status-stone.white { background: radial-gradient(circle at 32% 25%, #fff, #e2e2d9 80%); border: 1px solid #d2d6cc; }
+  .status-stone.draw { background: #c3c8bd; box-shadow: none; }
+  #status { font-size: 17px; font-weight: 600; }
+  .hint { color: #98a196; font-size: 12px; margin: 16px 0 0; line-height: 1.6; }
+  button { width: 100%; margin-top: 15px; padding: 15px; border: 0; border-radius: 6px; background: #344e3c; color: #fff; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  button:hover { background: #42644b; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible { outline: 3px solid #a3bfa5; outline-offset: 3px; }
+  .modes { display: flex; gap: 6px; padding: 4px; margin: 0 0 22px; border-radius: 7px; background: #e9ece3; }
+  .modes button { flex: 1; width: auto; margin: 0; padding: 10px 4px; color: #788578; background: transparent; font-size: 12px; }
+  .modes button[aria-pressed="true"] { color: #344e3c; background: #fffefa; box-shadow: 0 1px 5px #29372e18; }
+  .practice-controls { margin-bottom: 18px; }
+  .practice-controls label { display: block; color: #788578; font-size: 12px; margin-bottom: 7px; }
+  .practice-controls select { width: 100%; padding: 10px; border: 1px solid #d6ddd1; border-radius: 6px; background: #fffefa; color: inherit; font: inherit; }
+  .answer { color: #526c56; font-size: 12px; line-height: 1.6; margin: 12px 0 0; }
+  .replay-controls { margin-top: 18px; }
+  .replay-buttons { display: flex; gap: 6px; }
+  .replay-buttons button { flex: 1; padding: 11px 4px; font-size: 12px; }
+  [hidden] { display: none !important; }
+  .rules { margin-top: 29px; border-top: 1px solid #dedfd4; padding-top: 20px; color: #8b9489; font-size: 12px; line-height: 1.9; }
+  .rules p { margin: 10px 0 0; }
+  footer { border-top: 1px solid #dedfd4; padding-top: 17px; color: #a1a99d; font-size: 11px; display: flex; justify-content: space-between; letter-spacing: .04em; }
+  @media (max-width: 760px) { .shell { padding: 24px 18px; max-width: 620px; } main { grid-template-columns: 1fr; gap: 0; padding-top: 30px; } .side { padding-top: 30px; } h1 { font-size: 32px; } .intro-note { display: none; } .board-frame { padding: 8px; } .header-note { font-size: 10px; } #board-section > .status-card { margin-top: 12px; padding: 14px 16px; } #board-section .status-line { margin-top: 8px; } #board-section .hint { margin-top: 8px; } }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header><div class="brand"><span class="brand-icon"></span><span>对弈时刻</span></div><span class="header-note">A LITTLE MOMENT TOGETHER</span></header>
+  <main>
+    <section id="board-section" aria-label="五子棋棋盘">
+      <div class="intro"><div><div class="eyebrow">A GAME OF FIVE</div><h1>五子棋</h1></div><p class="intro-note">落子之间，乐在其中。</p></div>
+      <div class="board-frame"><svg id="board" viewBox="0 0 600 600" role="group" aria-label="十五乘十五五子棋棋盘"></svg></div>
+    </section>
+    <aside class="side">
+      <div class="eyebrow">CHOOSE YOUR GAME</div><h2>开始对弈</h2>
+      <p class="description">选一种玩法，在棋盘上见招拆招。</p>
+      <div class="modes" role="group" aria-label="选择玩法"><button id="local-mode" type="button" aria-pressed="true">同屏双人</button><button id="computer-mode" type="button" aria-pressed="false">人机对战</button><button id="practice-mode" type="button" aria-pressed="false">关键一手</button></div>
+      <div id="practice-controls" class="practice-controls" hidden>
+        <label for="puzzle-select">选择题目</label>
+        <select id="puzzle-select">
+          <option value="0">第 1 题 · 必须防守</option><option value="1">第 2 题 · 必须防守</option>
+          <option value="2">第 3 题 · 一步赢</option><option value="3">第 4 题 · 一步赢</option>
+          <option value="4">第 5 题 · 制造双威胁</option><option value="5">第 6 题 · 制造双威胁</option>
+        </select>
+        <p id="practice-progress" class="answer" aria-live="polite"></p>
+        <p id="progress-storage-note" class="answer" role="status" hidden></p>
+        <button id="show-answer" type="button">查看答案</button>
+        <p id="answer" class="answer" role="status" hidden></p>
+        <button id="next-puzzle" type="button">下一题</button>
+      </div>
+      <div id="status-card" class="status-card"><div class="section-label">当前对局</div><div class="status-line"><span id="status-stone" class="status-stone"></span><span id="status" role="status" aria-live="polite">轮到黑棋</span></div><p class="hint" id="hint">黑棋先行，点击棋盘交点落子</p></div>
+      <div id="replay-controls" class="replay-controls" aria-label="本局回放">
+        <div class="section-label">本局回放</div>
+        <p id="replay-info" class="answer" role="status" aria-live="polite"></p>
+        <div class="replay-buttons"><button id="replay-prev" type="button">上一步</button><button id="replay-next" type="button">下一步</button><button id="replay-current" type="button">返回当前</button></div>
+      </div>
+      <button id="restart" type="button">重新开始</button>
+      <button id="return-game" type="button" hidden>返回对局</button>
+      <div class="rules"><div class="section-label">游戏规则</div><p>黑白轮流落子，横、竖或斜向连成五子即可获胜。棋盘落满且无人获胜，判为和棋。</p></div>
+    </aside>
+  </main>
+  <footer><span>FIVE IN A ROW</span><span>慢一点，下一盘。</span></footer>
+</div>
+<script>
+(() => {
+  const size = 15, start = 20, step = 40, ns = 'http://www.w3.org/2000/svg';
+  const boardElement = document.getElementById('board');
+  const status = document.getElementById('status');
+  const statusStone = document.getElementById('status-stone');
+  const hint = document.getElementById('hint');
+  const localMode = document.getElementById('local-mode');
+  const computerMode = document.getElementById('computer-mode');
+  const practiceMode = document.getElementById('practice-mode');
+  const returnGame = document.getElementById('return-game');
+  const restart = document.getElementById('restart');
+  const practiceControls = document.getElementById('practice-controls');
+  const puzzleSelect = document.getElementById('puzzle-select');
+  const answer = document.getElementById('answer');
+  const progressDisplay = document.getElementById('practice-progress');
+  const storageNote = document.getElementById('progress-storage-note');
+  const replayControls = document.getElementById('replay-controls');
+  const replayInfo = document.getElementById('replay-info');
+  const replayPrev = document.getElementById('replay-prev');
+  const replayNext = document.getElementById('replay-next');
+  const replayCurrent = document.getElementById('replay-current');
+  const boardSection = document.getElementById('board-section');
+  const statusCard = document.getElementById('status-card');
+  const side = document.querySelector('.side');
+  const smallScreen = window.matchMedia('(max-width: 760px)');
+  const puzzles = [
+    {id: 'defend-1', type: 'defend', black: [[8,5]], white: [[8,6],[8,7],[8,8],[8,9]]},
+    {id: 'defend-2', type: 'defend', black: [[4,5],[10,5]], white: [[5,5],[6,6],[8,8],[9,9]]},
+    {id: 'win-1', type: 'win', black: [[8,6],[8,7],[8,8],[8,9]], white: [[5,5],[5,6],[10,10]]},
+    {id: 'win-2', type: 'win', black: [[4,10],[5,10],[7,10],[8,10]], white: [[4,5],[5,5],[9,8]]},
+    {id: 'double-1', type: 'double', black: [[8,6],[8,7],[8,8]], white: [[5,5],[5,6],[10,10]]},
+    {id: 'double-2', type: 'double', black: [[8,6],[8,7],[8,9],[6,8],[7,8],[9,8]], white: [[4,4],[4,5],[5,4],[11,11],[11,12],[12,11]]}
+  ];
+  const practiceMessages = {
+    defend: {prompt: '白棋下一手就要获胜，请落一子阻止它。', wrong: '白棋仍能在下一手连成五子获胜。再看看棋盘，试一次。', success: '防守成功：白棋下一手已无法连成五子。'},
+    win: {prompt: '黑棋有一步获胜的机会，请找出胜手。', wrong: '这一手还不能让黑棋连成五子，再试一次。', success: '一步获胜：黑棋连成了五子。'},
+    double: {prompt: '请落一子，让黑棋下一手有至少两个不同的胜点。', wrong: '这一手还没有形成可兑现的双威胁，再试一次。', success: '双威胁形成：黑棋下一手有至少两个胜点，白棋无法一步获胜。'}
+  };
+  let board, turn, finished, moves, computerTimer = null, mode = 'local';
+  let savedGame = null;
+  let currentSolutions = [];
+  let history = [], replayIndex = null;
+  const progressKey = 'gomoku-key-move-progress-v1';
+  const optionLabels = Array.from(puzzleSelect.options, option => option.textContent);
+  let progress = {};
+  try {
+    const stored = JSON.parse(localStorage.getItem(progressKey) || '{}');
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) progress = stored;
+  } catch (error) {
+    storageNote.textContent = '无法读取本机进度，本次练习的记录可能无法保存。';
+    storageNote.hidden = false;
+  }
+  function puzzleProgress(puzzle) {
+    const item = progress[puzzle.id];
+    return item && typeof item === 'object' ? item : {};
+  }
+  function updateProgressDisplay() {
+    const completed = puzzles.filter(puzzle => puzzleProgress(puzzle).completed === true).length;
+    const independent = puzzles.filter(puzzle => puzzleProgress(puzzle).independent === true).length;
+    progressDisplay.textContent = `已完成 ${completed}/${puzzles.length} · 独立完成 ${independent}/${puzzles.length}`;
+    Array.from(puzzleSelect.options).forEach((option, index) => {
+      const item = puzzleProgress(puzzles[index]);
+      const labels = [];
+      if (item.independent === true) labels.push('独立完成');
+      else if (item.completed === true) labels.push('已完成');
+      if (item.seenAnswer === true) labels.push('看过答案');
+      if (!labels.length) labels.push('未完成');
+      option.textContent = `${optionLabels[index]} · ${labels.join('、')}`;
+    });
+  }
+  function recordProgress(change) {
+    const puzzle = puzzles[Number(puzzleSelect.value)];
+    const item = {...puzzleProgress(puzzle)};
+    if (change === 'answer') item.seenAnswer = true;
+    if (change === 'complete') {
+      if (!item.completed && !item.seenAnswer) item.independent = true;
+      item.completed = true;
+    }
+    progress[puzzle.id] = item;
+    try {
+      localStorage.setItem(progressKey, JSON.stringify(progress));
+    } catch (error) {
+      storageNote.textContent = '无法保存本机进度，刷新或关闭页面后记录可能丢失。';
+      storageNote.hidden = false;
+    }
+    updateProgressDisplay();
+  }
+  updateProgressDisplay();
+  const svg = (tag, attrs) => {
+    const element = document.createElementNS(ns, tag);
+    for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, value);
+    return element;
+  };
+  const coordinate = index => start + index * step;
+  const defs = svg('defs', {});
+  defs.innerHTML = '<radialGradient id="black" cx="30%" cy="25%"><stop offset="0%" stop-color="#606860"/><stop offset="100%" stop-color="#18201a"/></radialGradient><radialGradient id="white" cx="30%" cy="25%"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#deded3"/></radialGradient>';
+  boardElement.append(defs);
+  for (let i = 0; i < size; i++) {
+    const p = coordinate(i);
+    boardElement.append(svg('line', {x1: start, y1: p, x2: coordinate(size - 1), y2: p, class: 'grid-line'}));
+    boardElement.append(svg('line', {x1: p, y1: start, x2: p, y2: coordinate(size - 1), class: 'grid-line'}));
+  }
+  for (const [row, col] of [[3,3],[3,11],[7,7],[11,3],[11,11]]) boardElement.append(svg('circle', {cx: coordinate(col), cy: coordinate(row), r: 3, class: 'star'}));
+  const stones = svg('g', {}), points = svg('g', {});
+  boardElement.append(stones, points);
+  for (let row = 0; row < size; row++) for (let col = 0; col < size; col++) {
+    const point = svg('circle', {cx: coordinate(col), cy: coordinate(row), r: 20, class: 'point', tabindex: '0', role: 'button', 'aria-label': `第${row + 1}行第${col + 1}列，空`});
+    point.addEventListener('click', () => play(row, col, point));
+    point.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); play(row, col, point); } });
+    points.append(point);
+  }
+  function drawBoard(displayBoard = board) {
+    stones.replaceChildren();
+    Array.from(points.children).forEach((point, i) => {
+      const row = Math.floor(i / size), col = i % size, color = displayBoard[row][col];
+      point.setAttribute('aria-label', `第${row + 1}行第${col + 1}列，${color ? (color === 1 ? '黑棋' : '白棋') : '空'}`);
+      if (color) drawStone(row, col, color);
+    });
+  }
+  function drawStone(row, col, color) {
+    stones.append(svg('circle', {cx: coordinate(col), cy: coordinate(row), r: 17, fill: color === 1 ? 'url(#black)' : 'url(#white)', stroke: color === 1 ? '#202821' : '#c4c7bd', 'stroke-width': 1, class: 'stone'}));
+  }
+  function reset() {
+    if (mode === 'practice') { loadPractice(); return; }
+    clearTimeout(computerTimer); computerTimer = null;
+    board = Array.from({length: size}, () => Array(size).fill(0));
+    turn = 1; finished = false; moves = 0;
+    history = []; replayIndex = null;
+    stones.replaceChildren();
+    Array.from(points.children).forEach((point, i) => point.setAttribute('aria-label', `第${Math.floor(i / size) + 1}行第${i % size + 1}列，空`));
+    status.textContent = '轮到黑棋'; statusStone.className = 'status-stone'; hint.textContent = '黑棋先行，点击棋盘交点落子';
+    updateReplay();
+  }
+  function won(row, col, color = turn) {
+    return [[0,1],[1,0],[1,1],[1,-1]].some(([dr, dc]) => {
+      let count = 1;
+      for (const direction of [-1, 1]) {
+        let r = row + dr * direction, c = col + dc * direction;
+        while (r >= 0 && r < size && c >= 0 && c < size && board[r][c] === color) { count++; r += dr * direction; c += dc * direction; }
+      }
+      return count >= 5;
+    });
+  }
+  function play(row, col, point, computerMove = false) {
+    if (mode === 'practice') { playPractice(row, col); return; }
+    if (replayIndex !== null || finished || board[row][col] || (mode === 'computer' && turn === 2 && !computerMove)) return;
+    board[row][col] = turn; moves++;
+    history.push({row, col, color: turn});
+    const name = turn === 1 ? '黑棋' : '白棋';
+    drawStone(row, col, turn);
+    point.setAttribute('aria-label', `第${row + 1}行第${col + 1}列，${name}`);
+    updateReplay();
+    if (won(row, col)) { finished = true; status.textContent = `${name}获胜`; hint.textContent = '对局结束，点击重新开始再来一盘'; return; }
+    if (moves === size * size) { finished = true; status.textContent = '和棋'; statusStone.className = 'status-stone draw'; hint.textContent = '棋盘已满，点击重新开始再来一盘'; return; }
+    turn = 3 - turn;
+    status.textContent = turn === 1 ? '轮到黑棋' : '轮到白棋';
+    statusStone.className = turn === 1 ? 'status-stone' : 'status-stone white';
+    hint.textContent = mode === 'computer' && turn === 2 ? '电脑正在思考…' : '点击空交点落子';
+    if (mode === 'computer' && turn === 2) scheduleComputerMove();
+  }
+  function scheduleComputerMove() {
+    computerTimer = setTimeout(() => {
+      computerTimer = null;
+      if (mode !== 'computer' || replayIndex !== null || finished || turn !== 2) return;
+      const [r, c] = chooseComputerMove();
+      play(r, c, points.children[r * size + c], true);
+    }, 350);
+  }
+  function updateReplay() {
+    const index = replayIndex === null ? history.length : replayIndex;
+    const move = history[index - 1];
+    const position = move ? `${move.color === 1 ? '黑棋' : '白棋'}落在第${move.row + 1}行第${move.col + 1}列` : '尚未落子';
+    replayInfo.textContent = `${replayIndex === null ? '当前' : '回看中'}：第${index}手 / 共${history.length}手，${position}。`;
+    replayPrev.disabled = index === 0;
+    replayNext.disabled = replayIndex === null;
+    replayCurrent.disabled = replayIndex === null;
+  }
+  function showReplay(index) {
+    if (mode === 'practice' || index < 0 || index >= history.length) return;
+    if (replayIndex === null) { clearTimeout(computerTimer); computerTimer = null; }
+    replayIndex = index;
+    if (mode === 'computer' && turn === 2 && !finished) hint.textContent = '回看中，电脑暂停落子，返回当前后继续';
+    const displayBoard = Array.from({length: size}, () => Array(size).fill(0));
+    for (const move of history.slice(0, index)) displayBoard[move.row][move.col] = move.color;
+    drawBoard(displayBoard);
+    updateReplay();
+  }
+  function returnToCurrent() {
+    if (replayIndex === null) return;
+    replayIndex = null;
+    drawBoard();
+    updateReplay();
+    if (mode === 'computer' && turn === 2 && !finished) {
+      hint.textContent = '电脑正在思考…';
+      scheduleComputerMove();
+    }
+  }
+  function winningPoints(color) {
+    const result = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (board[r][c]) continue;
+      board[r][c] = color;
+      if (won(r, c, color)) result.push([r, c]);
+      board[r][c] = 0;
+    }
+    return result;
+  }
+  function isPracticeSolution(row, col, type, blackWinsBefore) {
+    board[row][col] = 1;
+    const immediateWin = won(row, col, 1);
+    let correct;
+    if (type === 'win') correct = immediateWin;
+    else if (type === 'defend') correct = winningPoints(2).length === 0;
+    else correct = blackWinsBefore < 2 && !immediateWin && winningPoints(1).length >= 2 && winningPoints(2).length === 0;
+    board[row][col] = 0;
+    return correct;
+  }
+  function practiceSolutions() {
+    const type = puzzles[Number(puzzleSelect.value)].type;
+    const blackWinsBefore = type === 'double' ? winningPoints(1).length : 0;
+    const solutions = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+      if (!board[r][c] && isPracticeSolution(r, c, type, blackWinsBefore)) solutions.push([r, c]);
+    }
+    return solutions;
+  }
+  function loadPractice() {
+    const puzzle = puzzles[Number(puzzleSelect.value)];
+    board = Array.from({length: size}, () => Array(size).fill(0));
+    for (const [row, col] of puzzle.black) board[row - 1][col - 1] = 1;
+    for (const [row, col] of puzzle.white) board[row - 1][col - 1] = 2;
+    turn = 1; finished = false; moves = puzzle.black.length + puzzle.white.length;
+    drawBoard();
+    status.textContent = '关键一手：轮到黑棋';
+    statusStone.className = 'status-stone';
+    hint.textContent = practiceMessages[puzzle.type].prompt;
+    answer.textContent = ''; answer.hidden = true;
+    currentSolutions = practiceSolutions();
+  }
+  function playPractice(row, col) {
+    if (finished || board[row][col]) return;
+    const type = puzzles[Number(puzzleSelect.value)].type;
+    const blackWinsBefore = type === 'double' ? winningPoints(1).length : 0;
+    if (!isPracticeSolution(row, col, type, blackWinsBefore)) {
+      status.textContent = '再试一次';
+      hint.textContent = practiceMessages[type].wrong;
+      return;
+    }
+    board[row][col] = 1;
+    finished = true;
+    recordProgress('complete');
+    drawBoard();
+    status.textContent = '答对了';
+    hint.textContent = practiceMessages[type].success;
+  }
+  function enterPractice() {
+    if (mode === 'practice') return;
+    savedGame = {board, turn, finished, moves, mode, status: status.textContent, stoneClass: statusStone.className, hint: hint.textContent};
+    clearTimeout(computerTimer); computerTimer = null;
+    mode = 'practice';
+    positionStatusCard();
+    updateModeButtons();
+    practiceControls.hidden = false;
+    replayControls.hidden = true;
+    returnGame.hidden = false;
+    restart.textContent = '重试本题';
+    puzzleSelect.value = '0';
+    loadPractice();
+  }
+  function leavePractice() {
+    if (mode !== 'practice') return;
+    ({board, turn, finished, moves, mode} = savedGame);
+    positionStatusCard();
+    status.textContent = savedGame.status;
+    statusStone.className = savedGame.stoneClass;
+    hint.textContent = savedGame.hint;
+    savedGame = null;
+    if (replayIndex === null) drawBoard();
+    else showReplay(replayIndex);
+    updateModeButtons();
+    practiceControls.hidden = true;
+    replayControls.hidden = false;
+    returnGame.hidden = true;
+    restart.textContent = '重新开始';
+    if (mode === 'computer' && turn === 2 && !finished && replayIndex === null) scheduleComputerMove();
+  }
+  function updateModeButtons() {
+    localMode.setAttribute('aria-pressed', String(mode === 'local'));
+    computerMode.setAttribute('aria-pressed', String(mode === 'computer'));
+    practiceMode.setAttribute('aria-pressed', String(mode === 'practice'));
+  }
+  function positionStatusCard() {
+    if (mode === 'practice' && smallScreen.matches) boardSection.append(statusCard);
+    else side.insertBefore(statusCard, replayControls);
+  }
+  smallScreen.addEventListener('change', positionStatusCard);
+  function chooseComputerMove() {
+    const empty = [];
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!board[r][c]) empty.push([r, c]);
+    // A win takes precedence over a block, including broken lines and overlines.
+    for (const color of [2, 1]) {
+      for (const [r, c] of empty) {
+        board[r][c] = color;
+        const wins = won(r, c, color);
+        board[r][c] = 0;
+        if (wins) return [r, c];
+      }
+    }
+    function score(r, c, color) {
+      let total = 0;
+      for (const [dr, dc] of [[0,1],[1,0],[1,1],[1,-1]]) {
+        let count = 1, open = 0;
+        for (const direction of [-1, 1]) {
+          let y = r + dr * direction, x = c + dc * direction;
+          while (y >= 0 && y < size && x >= 0 && x < size && board[y][x] === color) { count++; y += dr * direction; x += dc * direction; }
+          if (y >= 0 && y < size && x >= 0 && x < size && !board[y][x]) open++;
+        }
+        if (open) total += [0, 1, 10, 100, 1000, 10000][Math.min(count, 5)] * open;
+      }
+      return total;
+    }
+    let best = empty[0], bestScore = -Infinity;
+    for (const [r, c] of empty) {
+      const value = score(r, c, 2) + score(r, c, 1) * 0.9 - (Math.abs(r - 7) + Math.abs(c - 7)) * 0.01;
+      if (value > bestScore) { bestScore = value; best = [r, c]; }
+    }
+    return best;
+  }
+  function setMode(nextMode) {
+    if (mode === 'practice') leavePractice();
+    if (mode === nextMode) return;
+    mode = nextMode;
+    updateModeButtons();
+    reset();
+  }
+  localMode.addEventListener('click', () => setMode('local'));
+  computerMode.addEventListener('click', () => setMode('computer'));
+  practiceMode.addEventListener('click', enterPractice);
+  replayPrev.addEventListener('click', () => showReplay((replayIndex === null ? history.length : replayIndex) - 1));
+  replayNext.addEventListener('click', () => {
+    if (replayIndex === null) return;
+    if (replayIndex + 1 === history.length) returnToCurrent();
+    else showReplay(replayIndex + 1);
+  });
+  replayCurrent.addEventListener('click', returnToCurrent);
+  puzzleSelect.addEventListener('change', loadPractice);
+  document.getElementById('next-puzzle').addEventListener('click', () => {
+    puzzleSelect.value = String((Number(puzzleSelect.value) + 1) % puzzles.length);
+    loadPractice();
+  });
+  document.getElementById('show-answer').addEventListener('click', () => {
+    recordProgress('answer');
+    answer.textContent = '可行落点：' + currentSolutions.map(([r, c]) => `第${r + 1}行第${c + 1}列`).join('、');
+    answer.hidden = false;
+  });
+  returnGame.addEventListener('click', leavePractice);
+  restart.addEventListener('click', reset);
+  reset();
+})();
+</script>
+</body>
+</html>
